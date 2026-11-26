@@ -53,9 +53,8 @@ def indicateurs(t):
 
 
 # ---------- 3. Le modèle (mêmes choix que l'étape 3) ----------
-NUMERIQUES = ["delai_reservation", "nuits", "adultes", "enfants",
-              "client_habitue", "annulations_precedentes", "prix_nuit"]
-QUALITATIVES = ["hotel", "segment", "type_client", "depot"]
+NUMERIQUES = ["delai_reservation", "nuits", "client_habitue", "annulations_precedentes", "prix_nuit"]
+QUALITATIVES = ["segment", "type_client", "depot"]
 
 
 @st.cache_resource
@@ -134,23 +133,20 @@ with onglet3:
 
     st.subheader("Une nouvelle réservation")
     a, b, c = st.columns(3)
-    hotel = a.selectbox("Hôtel de la réservation", sorted(propres["hotel"].unique()))
     segment = a.selectbox("Segment", sorted(propres["segment"].unique()))
     type_client = a.selectbox("Type de client", sorted(propres["type_client"].unique()))
+    habitue = a.selectbox("Client déjà venu ?", ["Non", "Oui"])
     depot = b.selectbox("Dépôt", sorted(propres["depot"].unique()))
     delai = b.number_input("Délai de réservation (jours)", 0, 800, 60)
     nuits = b.number_input("Nuits", 1, 70, 3)
-    adultes = c.number_input("Adultes", 1, 10, 2)
-    enfants = c.number_input("Enfants", 0, 10, 0)
     prix = c.number_input("Prix par nuit (€)", 0.0, 600.0, 100.0)
-    habitue = a.selectbox("Client déjà venu ?", ["Non", "Oui"])
-    precedentes = b.number_input("Annulations précédentes du client", 0, 30, 0)
+    precedentes = c.number_input("Annulations précédentes du client", 0, 30, 0)
 
     ligne = pd.DataFrame([{
-        "delai_reservation": delai, "nuits": nuits, "adultes": adultes, "enfants": enfants,
+        "delai_reservation": delai, "nuits": nuits,
         "client_habitue": 1 if habitue == "Oui" else 0,
         "annulations_precedentes": precedentes, "prix_nuit": prix,
-        "hotel": hotel, "segment": segment, "type_client": type_client, "depot": depot}])
+        "segment": segment, "type_client": type_client, "depot": depot}])
     ligne = pd.get_dummies(ligne, columns=QUALITATIVES, dtype=int)
     ligne = ligne.reindex(columns=colonnes, fill_value=0)      # mêmes colonnes que l'entraînement
     probabilite = modele.predict_proba(ligne)[0, 1]
